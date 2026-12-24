@@ -8,9 +8,9 @@ if (-not (Test-Path $Python)) { throw "venv not found. Run scripts\windows\setup
 New-Item -ItemType Directory -Force (Join-Path $Root "logs") | Out-Null
 
 function New-StockLensTask($Name, $Job, $Triggers) {
-  $log = Join-Path $Root "logs\$Job.log"
-  $arg = "/c `"`"$Python`" scripts\scheduled_jobs.py $Job >> `"$log`" 2>&1`""
-  $action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument $arg -WorkingDirectory $Root
+  $wrapper = Join-Path $Root "scripts\windows\run_job.ps1"
+  $arg = "-NoProfile -ExecutionPolicy Bypass -File `"$wrapper`" -Job $Job"
+  $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $arg -WorkingDirectory $Root
   $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 3)
   Register-ScheduledTask -TaskName "StockLens\$Name" -Action $action -Trigger $Triggers -Settings $settings -Force | Out-Null
   Write-Host "Created StockLens\$Name ($Job)"
